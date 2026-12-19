@@ -1,0 +1,11 @@
+fn factorial(n) {
+    if n <= 1 { return 1 }
+    return n * factorial(n - 1)
+}
+
+fn main() {
+    let n = num(input())
+    if n < 0 { print("Try a nonnegative number.") return 0 }
+    if n > 20 { print("Too big for 64 bits.") return 0 }
+    print(factorial(n))
+}

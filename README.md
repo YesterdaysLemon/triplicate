@@ -2,6 +2,41 @@
 
 *Please submit all proposed changes to the laws of nature in triplicate.*
 
+**Write a program in Sprig. Run it in four letters.**
+
+```text
+fn main() {
+    print("Hello, world!")
+}
+```
+
+[Sprig](SPRIG.md) compiles this into [a digital genome](examples/hello.dna). Triplets become instructions. Separate chains supply a function’s signature, its body and its text. The linker finds their partners by number. The machine can run the resulting program after the source has gone away.
+
+```sh
+go build -o sprig ./cmd/sprig
+./sprig compile examples/hello.sprig > hello.dna
+./sprig inspect hello.dna
+./sprig run hello.dna
+./sprig build -o hello hello.dna
+./hello
+```
+
+Use Go 1.23 or later. The tools use only the standard library. For an offline playground, run `sh play.sh > Sprig.html` with Python 3 and open the file in a modern browser. Clear both source editors. Change letter six from A to T. Run it again. The moon has been waiting.
+
+### Does the compiler speak its own language?
+
+[The seed compiler](bootstrap/seed.sprig) is written in a subset of Sprig. It compiles itself, then its child does the same. Both produce the same 22,516 bytes as the Go implementation. Give the grandchild a [quine](examples/quine.sprig) and it compiles a program that prints every byte of its own source. Try **Run bootstrap** in the playground or run `sh bootstrap/verify.sh`. [Read the experiment and its limits](BOOTSTRAP.md).
+
+| What to try | Reader | Guide |
+| --- | --- | --- |
+| Write functions, use a loop or compile the compiler | `cmd/sprig` | [Syntax](SPRIG.md) · [32 instructions](GENOME.md) |
+| Inspect every possible decision of a tiny court | `cmd/triplicate` | [Court](LANGUAGE.md) |
+| Watch a 52-byte program print itself | `cmd/print` | [Mirror](QUINE.md) |
+
+The three machines have distinct grammars. All three use an invented alphabet for software experiments. The compact Court machine below is small enough to let us ask a question about *every possible input*.
+
+## The original question
+
 Two programs in this repository give the same answer to every possible input. They even compile to byte-for-byte identical Go source. Change **letter twelve** in both of them and ask again.
 
 | Program | Input | Before | After |
@@ -11,11 +46,9 @@ Two programs in this repository give the same answer to every possible input. Th
 
 The two programs differ by one triplet in a dormant answer. Letter twelve selects which answer gets a seat on the court.
 
-**Triplicate is a tiny experimental programming language.** It has four letters, six Boolean inputs and seven possible results. Its compiler translates triplets into parts, joins the parts by matching sockets and emits a runnable decision list. You can inspect every step. The entire input space fits in a chessboard.
+**Court**, the first Triplicate experiment, has four letters, six Boolean inputs and seven possible results. Its compiler translates triplets into parts, joins the parts by matching sockets and emits a runnable decision list. You can inspect every step. The entire input space fits in a chessboard.
 
-## Try it
-
-Use Go 1.23 or later. Everything here runs locally with the standard library.
+## Try Court
 
 ```sh
 go run ./cmd/triplicate examples/court.dna

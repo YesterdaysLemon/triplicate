@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Triplicate · Sprig playground</title>
+<style>
+:root {
+  --ink:#103f35; --deep:#0e382f; --green:#096f53; --fern:#337462;
+  --muted:#50665d; --rule:#ccd4c6; --paper:#f6f4e9; --page:#fffef7;
+  --lemon:#f0f97d; --mint:#9ee3b9; --error:#a02b19;
+  --serif:Georgia,'Times New Roman',serif;
+  --mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;
+  --pad:clamp(16px,2.2vw,28px);
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.45 Arial,Helvetica,sans-serif}
+button,select,textarea{color:inherit;font:inherit;border:0;background:none;margin:0}
+button,select,summary{cursor:pointer}button:disabled,select:disabled{cursor:default;opacity:.5}
+button,select{font-size:14px;font-weight:600}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-height:36px;padding:0}
+button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+button:focus-visible,textarea:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #4984d7;outline-offset:2px}
+textarea:focus-visible{outline-offset:-3px}
+button:enabled:hover{color:var(--green);text-decoration:underline;text-underline-offset:4px}
+textarea{width:100%;display:block;resize:none;caret-color:var(--green);border-radius:0;font:15px/1.55 var(--mono);tab-size:2}
+textarea::placeholder{color:#6b776e;opacity:1}
+::selection{color:var(--ink);background:#e3ef77}
+h1,h2,p,pre{margin:0}
+h1,h2{font-family:var(--serif);font-weight:400}
+.wrap{width:min(1180px,92%);margin:auto}
+header{background:var(--deep);color:var(--page);overflow:hidden}
+.mast{position:relative;padding:28px 0 30px;isolation:isolate}
+.kicker,.eyebrow,.badge,.tiny{font:600 11px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.kicker{color:var(--lemon);display:flex;align-items:center;gap:10px}
+.kicker svg{width:29px;height:16px}
+h1{font-size:clamp(60px,6.25vw,82px);line-height:1.03;letter-spacing:-.053em;margin:4px 0 8px -3px}
+.mast p{font-size:clamp(15px,1.4vw,18px);color:#e2ebe0;letter-spacing:-.012em}
+#tape{position:absolute;right:-55px;top:50%;transform:translateY(-50%);z-index:-1;width:56%;overflow:visible}
+#letters text{font:bold 23px var(--mono);fill:var(--deep);text-anchor:middle}
+#stars{transform-origin:center;animation:twinkle 5s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.65}to{opacity:1}}
+.experiment,.bar,.base,.inputs,.outhead,.tools,.switch,.switches,footer{display:flex;align-items:center}
+.experiment,.bar,.base,.outhead,footer{justify-content:space-between;gap:12px}
+.experiment{min-height:76px;padding:14px 0}
+select{max-width:100%;background:transparent;height:38px;padding:0 18px 0 12px;border:1px solid #afbeaf;border-radius:5px}
+select:hover{background:var(--page)}
+.tools{gap:18px}
+.experiment .tools{gap:12px;flex-shrink:0}
+#tip{font-size:14px;color:var(--muted);text-align:right}
+.workbench{background:var(--page);border:1px solid #acbbad;border-radius:10px;overflow:hidden;box-shadow:0 3px 0 #2447380a}
+.editors{display:grid;grid-template-columns:46% 54%}
+.sheet{min-width:0;display:flex;flex-direction:column}
+.sheet+.sheet{border-left:1px solid var(--rule)}
+.bar,.base{padding:0 var(--pad);min-height:64px}
+.bar{border-bottom:1px solid var(--rule)}
+h2{display:flex;align-items:center;gap:12px;font-size:26px;line-height:1.2;letter-spacing:-.036em;white-space:nowrap}
+.badge{color:var(--green);font-size:12px;letter-spacing:.04em;border-bottom:2px solid currentColor}
+.bar button{font-size:13px;color:var(--muted)}
+.write{display:flex;flex-direction:column;flex:1}
+.source{display:flex;align-items:flex-start;padding:10px 0 10px var(--pad);gap:8px;flex:1;min-height:0}
+.source+.source{border-top:1px dashed var(--rule)}
+.source label{background:#cdebd5;font:700 14px/24px var(--mono);text-align:center;width:24px;border-radius:4px;flex-shrink:0;margin-top:6px}
+.source+.source label{background:#f8e3c6}
+.source textarea{padding:6px 12px;height:100%;resize:vertical;min-height:90px;white-space:pre;overflow:auto}
+#genome{padding:15px var(--pad);flex:1 0 220px;min-height:220px;font-weight:500;letter-spacing:.04em;line-height:1.6;color:#1b624c;overflow-wrap:anywhere;word-spacing:.12em;background:#f9fbf2}
+.base{border-top:1px solid var(--rule);min-height:64px;padding-block:10px}
+.status,.switch{font-size:13px;color:var(--muted);line-height:1.35}
+.status{overflow-wrap:anywhere}
+.primary{padding:0 18px;background:var(--ink);color:var(--page);border-radius:5px;min-height:40px;text-decoration:none}
+.primary:enabled:hover{color:white;background:var(--green);text-decoration:none}
+.primary:active{transform:translateY(1px)}
+.switch{gap:10px;flex-shrink:0}
+.switches{border:1px solid #a9b8ab;border-radius:4px;overflow:hidden}
+.switches button{width:37px;min-height:32px;font:700 15px var(--mono)}
+.switches button+button{border-left:1px solid #a9b8ab}
+.switches button[aria-pressed=true]{background:var(--lemon);color:var(--ink)}
+.switches button:focus-visible{outline-offset:-3px}
+.error{font:14px/1.45 var(--mono);color:var(--error);background:#ffeee6;padding:12px var(--pad);white-space:pre-wrap;overflow-wrap:anywhere}
+.error:empty{display:none}
+#exec{background:var(--deep);color:var(--page);padding:17px var(--pad) 20px}
+#exec .badge{color:var(--lemon)}
+.inputs{gap:18px;flex-wrap:wrap}
+.inputs h2{margin-right:auto}
+.inputs label{color:#dbe7d9;font-size:14px}
+#stdin{background:#214c41;border:1px solid #608075;border-radius:5px;color:var(--page);height:42px;min-height:42px;padding:9px 12px;resize:vertical;width:clamp(175px,26vw,330px);caret-color:var(--lemon)}
+#stdin::placeholder{color:#c3d3c7}
+#run{background:var(--lemon);min-height:42px;color:var(--deep)}
+#run:enabled:hover{background:#fcffb1;color:var(--deep)}
+#run svg{fill:currentColor;stroke:none}
+.outhead{color:var(--mint);border-top:1px solid #406857;margin:16px 0 8px;padding-top:14px}
+#result{font-size:13px;color:#ccdece}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 var(--mono);max-height:340px;overflow:auto}
+#output{font-size:18px;min-height:28px;color:var(--page)}
+#output[data-idle]{font-size:15px;color:#bdd4c9}
+#runerror{margin:10px 0 0;color:#ffcfb2;background:none;padding:0}
+details{border-top:1px solid var(--rule)}
+summary{padding:15px var(--pad);font-weight:600;font-size:14px;list-style:none;display:flex;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary:before{content:'+';width:14px;font:20px/1 var(--mono);color:var(--green)}
+details[open] summary:before{content:'−'}
+summary:hover{color:var(--green)}
+#proof{border-top:1px solid var(--rule);padding:20px var(--pad);background:#f4f7ed}
+#proof .tools{flex-wrap:wrap;justify-content:space-between;gap:10px}
+#proof p{font-size:15px;line-height:1.5;color:var(--muted);max-width:75ch;margin:8px 0}
+#log:not(:empty){margin-top:16px;padding:14px;border-left:3px solid var(--green);background:var(--page);color:var(--deep)}
+#listing{padding:14px var(--pad) 18px;background:#f4f7ed;white-space:pre}
+footer{padding:20px 0 30px;font-size:13px;color:var(--muted)}
+#engine{display:inline-flex;align-items:center;gap:7px;flex-shrink:0}
+#engine:before{content:'';width:8px;height:8px;background:#b08a33;border-radius:50%}
+#engine.ready:before{background:#278356}
+#engine.failed:before{background:var(--error)}
+@media(min-width:935px) and (max-height:830px){
+  .mast{padding:18px 0 20px}h1{font-size:66px}
+  .experiment{min-height:64px;padding:10px 0}.bar{min-height:53px}
+  .source{padding-block:6px}.source textarea{min-height:84px}#genome{min-height:192px;flex-basis:192px}
+  #exec{padding-block:15px}.outhead{margin:12px 0 5px;padding-top:10px}
+}
+@media(max-width:970px){
+  :root{--pad:16px}
+  .wrap{width:94%}h2{font-size:23px;gap:9px}
+  .tools{gap:12px}.base{gap:8px}
+  #tape{right:-80px}
+}
+@media(max-width:800px){
+  .wrap{width:91%}.editors{grid-template-columns:100%}
+  .sheet+.sheet{border:0;border-top:1px solid #acbbad}
+  .bar{min-height:54px}.source textarea{height:90px}
+  .source{padding-block:6px}#genome{min-height:155px;flex-basis:155px}
+  .source textarea,#genome,#stdin{font-size:16px}
+  .experiment{align-items:start;flex-direction:column;gap:9px;padding:18px 0}
+  #tip{text-align:left}#tape{width:51%;right:-72px;top:36%}
+  .inputs{display:grid;grid-template-columns:1fr auto;gap:12px}
+  .inputs h2{grid-row:1}.inputs label{grid-row:2;grid-column:1/3}
+  #stdin{grid-row:3;grid-column:1/3;width:100%;margin-top:-6px}
+  #run{grid-row:1;grid-column:2}
+  footer{flex-direction:column;align-items:start;gap:7px}
+}
+@media(max-width:550px){
+  .mast{padding:22px 0 20px}.mast p{max-width:300px}
+  .kicker{font-size:10px}#tape{width:305px;right:-175px;top:30%}
+  h1{font-size:55px;margin:7px 0 11px}
+  .tools{gap:14px}.bar button{gap:5px}
+  .bar button .optional,.switch .optional{display:none}
+  .source textarea{padding-inline:8px}.base{min-height:59px}h2{font-size:22px}
+  .switch{gap:6px}.primary{padding:0 13px}
+  .status{font-size:12px}#result{text-align:right}
+  .experiment .tools{width:100%}select{flex:1;min-width:0}
+}
+@media(max-width:380px){:root{--pad:12px}.wrap{width:94%}#tape{right:-201px}.primary{padding:0 10px}.bar .tools{gap:10px}.bar .tools svg{display:none}h2{font-size:21px}}
+@media(prefers-reduced-motion:reduce){#stars{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap mast">
+    <div class="kicker">
+      <svg viewBox="0 0 31 16" fill="currentColor" aria-hidden="true"><path d="M0 16 6 0h6L6 16zm9 0 6-16h6l-6 16zm9 0 6-16h6l-6 16z"/></svg>
+      Sprig playground
+    </div>
+    <h1>Triplicate</h1>
+    <p>Write a program in Sprig. Run it in four letters.</p>
+    <svg id="tape" viewBox="0 0 640 220" aria-hidden="true">
+      <defs>
+        <path id="arc" d="M8 158 C110 184 154 8 278 80 S430 283 648 15"/>
+        <path id="cross" d="M0 -11 Q1 -1 11 0 Q1 1 0 11 Q-1 1 -11 0 Q-1 -1 0 -11"/>
+      </defs>
+      <g id="stars" fill="#f0f97d">
+        <use href="#cross" x="74" y="60"/><use href="#cross" x="307" y="178"/>
+        <use href="#cross" x="458" y="65"/><circle cx="440" cy="42" r="2"/>
+        <circle cx="51" cy="76" r="2"/><circle cx="327" cy="169" r="2"/>
+      </g>
+      <g fill="none" stroke-linecap="round">
+        <use href="#arc" stroke="#738e74" stroke-width="2" stroke-dasharray="1 8" transform="translate(0 44)"/>
+        <use href="#arc" stroke="#719677" stroke-width="2" stroke-dasharray="1 8" transform="translate(0 -44)"/>
+        <use href="#arc" stroke="#265445" stroke-width="50" transform="translate(2 5)"/>
+      </g>
+      <g id="letters"></g>
+    </svg>
+  </div>
+</header>
+<main class="wrap">
+  <div class="experiment">
+    <div class="tools">
+      <label for="example" class="eyebrow">Example</label>
+      <select id="example" disabled aria-describedby="tip"></select>
+      <button id="reset" disabled title="Reload the selected example" aria-label="Reload the selected example">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3 8a7.3 7.3 0 1 1 .5 5"/></svg>
+      </button>
+    </div>
+    <p id="tip">Try clearing both sources. Switch letter 6 to T and run the genome again.</p>
+  </div>
+  <div class="workbench">
+    <div class="editors">
+      <section class="sheet" aria-labelledby="source-title">
+        <div class="bar">
+          <h2 id="source-title"><span class="badge">01</span>Sprig source</h2>
+          <button id="clear" disabled title="Clear both source editors and keep the genome">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 10 8-8 7 7-8 8H7l-4-4q-1.5-1.5 0-3Zm3-3 7 7m-3 3h8"/></svg>Clear source
+          </button>
+        </div>
+        <div class="write">
+          <div class="source">
+            <label for="a">A</label>
+            <textarea disabled id="a" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Sprig source for bank A" placeholder="Write a main function here" rows="3" wrap="off"></textarea>
+          </div>
+          <div class="source">
+            <label for="t">T</label>
+            <textarea disabled id="t" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Optional Sprig source for bank T" placeholder="Optional second program" rows="3" wrap="off"></textarea>
+          </div>
+        </div>
+        <div class="base">
+          <p id="srcstate" class="status" role="status">Loading compiler…</p>
+          <button id="compile" class="primary" disabled title="Replace the genome with the compiled source">Compile
+            <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 9h14m-6-6 6 6-6 6"/></svg>
+          </button>
+        </div>
+        <p id="buildError" class="error" role="alert"></p>
+      </section>
+      <section class="sheet" aria-labelledby="dna-title">
+        <div class="bar">
+          <h2 id="dna-title"><span class="badge">02</span>Genome</h2>
+          <div class="tools">
+            <button id="copy" disabled aria-label="Copy genome">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="1.5"/><path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg><span id="copylabel" aria-live="polite">Copy</span>
+            </button>
+            <button id="download" disabled aria-label="Download genome as .dna">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg><span>Save .dna</span>
+            </button>
+          </div>
+        </div>
+        <textarea disabled id="genome" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Editable text genome" placeholder="Compile Sprig or paste a genome here"></textarea>
+        <div class="base">
+          <p id="stats" class="status" role="status"></p>
+          <div class="switch">
+            <span>Letter 6</span>
+            <div class="switches" role="group" aria-label="Set the sixth letter of the genome">
+              <button id="bankA" type="button" aria-pressed="false" disabled>A</button>
+              <button id="bankT" type="button" aria-pressed="false" disabled>T</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section id="exec" aria-labelledby="run-title">
+      <div class="inputs">
+        <h2 id="run-title"><span class="badge">03</span>Run</h2>
+        <label for="stdin">Input <span class="tiny">(stdin)</span></label>
+        <textarea id="stdin" rows="1" disabled placeholder="One value per line" aria-label="Standard input, one value per line" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <button id="run" class="primary" disabled title="Execute only the genome and standard input">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.8a.7.7 0 0 1 1-.6l10 6.2a.7.7 0 0 1 0 1.2L4 14.8a.7.7 0 0 1-1-.6z"/></svg>Run genome
+        </button>
+      </div>
+      <div class="outhead"><span class="eyebrow">Output</span><span id="result" role="status"></span></div>
+      <pre id="output" aria-live="polite" data-idle></pre>
+      <p id="runerror" class="error" role="alert"></p>
+    </section>
+    <details id="inspect">
+      <summary>Inspect translated instructions</summary>
+      <pre id="listing" tabindex="0"></pre>
+    </details>
+    <section id="proof">
+      <div class="tools">
+        <h2>Can it compile itself?</h2>
+        <button class="primary" disabled id="bootstrap">Run bootstrap</button>
+      </div>
+      <p>A second compiler, written in a subset of Sprig, gets its own source as input. Its child gets the same assignment. Then the grandchild compiles a program that prints itself.</p>
+      <p>This test uses the bundled examples. Choose Seed compiler above to edit one yourself.</p>
+      <pre id="log" role="status"></pre>
+    </section>
+  </div>
+</main>
+<footer class="wrap">
+  <p>The genome is executable text in an invented four-letter alphabet. Run uses only this text and stdin.</p>
+  <span id="engine" role="status">Starting…</span>
+</footer>
+<noscript>Enable JavaScript to run the embedded compiler and virtual machine.</noscript>
+<script>
+/*
+@@NOTICE@@
+*/
+</script>
+<script>@@RUNTIME@@</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+function drawTape(){
+  const arc=$('arc'), length=arc.getTotalLength();
+  const colors={A:'#f0f97d',T:'#ffbd87',G:'#96d9b1',C:'#fff8df'};
+  const run='TTTCGATTTCCACCCCAATACGT';
+  const width=length/run.length;
+  const svg=(tag,attrs)=>{
+    const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
+    return el;
+  };
+  for(let i=0;i<run.length;i++){
+    const d=(i+.5)*width, p=arc.getPointAtLength(d), q=arc.getPointAtLength(d+1);
+    const angle=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI;
+    const tile=svg('g',{transform:'translate('+p.x+' '+p.y+') rotate('+angle+')'});
+    const letter=svg('text',{y:8});
+    letter.textContent=run[i];
+    tile.append(svg('rect',{x:-width*.396,y:-24,width:width*.792,height:48,rx:4,fill:colors[run[i]]}),letter);
+    for(const y of [-18,18])tile.append(svg('circle',{cy:y,r:1.8,fill:'#103f35'}));
+    $('letters').append(tile);
+  }
+}
+drawTape();
+const seed=@@SEED@@, quine=@@QUINE@@;
+const examples=[
+  {
+    name:'Two greetings',
+    a:'fn main() {\n  print("Hello, world!")\n}',
+    t:'fn main() {\n  print("Hello, moon!")\n}',
+    tip:'Try clearing both sources. Switch letter 6 to T and run the genome again.'
+  },
+  {
+    name:'Factorial',
+    a:'fn fact(n) {\n  if n <= 1 { return 1 }\n  return n * fact(n - 1)\n}\nfn main() {\n  print(fact(num(input())))\n}',
+    input:'6',
+    tip:'Change the input to a whole number from 0 to 20, then run again.'
+  },
+  {
+    name:'Mirror or count',
+    a:'fn main() {\n  let s = input()\n  let i = len(s)\n  let mirror = ""\n  while i > 0 {\n    i = i - 1\n    mirror = mirror + at(s, i)\n  }\n  print(mirror)\n}',
+    t:'fn main() {\n  print(len(input()))\n}',
+    input:'Triplicate',
+    tip:'Bank A reverses the input. Switch to T to count its characters instead.'
+  },
+  {
+    name:'Fibonacci',
+    a:'fn main() {\n  let n = num(input())\n  let a = 0\n  let b = 1\n  while n > 0 {\n    print(a)\n    let next = a + b\n    a = b\n    b = next\n    n = n - 1\n  }\n}',
+    input:'8',
+    tip:'Enter the number of terms to print. Each term is the sum of the two before it.'
+  },
+  {name:'Quine', a:quine, tip:'Compare the output with the source. The running program has no source reader.'},
+  {name:'Seed compiler', a:seed, input:'fn main() { print("Hello, world!") }', tip:'The output is a new genome. Paste it into the genome editor and run it.'}
+];
+for(const [i,sample] of examples.entries()) $('example').add(new Option(sample.name,i));
+const a=$('a'), t=$('t'), genome=$('genome'), stdin=$('stdin');
+let edited=false, manual=false, copyTimer, pendingInspect;
+function invoke(action,src,other=''){
+  try{return JSON.parse(window.sprig(action,src,other))}
+  catch(e){return {error:'The local runtime stopped. Reload the page to restart. '+e.message}}
+}
+function sourceState(){
+  const empty=!a.value && !t.value;
+  $('clear').disabled=empty;
+  $('compile').disabled=!a.value.trim();
+  $('srcstate').textContent=empty?'Source cleared.':!a.value.trim()?'Bank A needs a program.':
+    edited?'Source edited. Compile to apply.':manual?'Compile to replace edits.':
+    t.value.trim()?'Two programs compiled.':'One program compiled.';
+}
+function idle(message){
+  $('result').textContent='';
+  $('runerror').textContent='';
+  $('output').textContent=message;
+  $('output').setAttribute('data-idle','');
+}
+function inspect(){
+  clearTimeout(pendingInspect);
+  if(!$('inspect').open)return;
+  if(!genome.value.trim()){$('listing').textContent='Enter a genome to inspect.';return}
+  const report=invoke('inspect',genome.value);
+  $('listing').textContent=report.error || report.listing || 'No instructions.';
+}
+$('inspect').ontoggle=inspect;
+// Match only the selector in the leading header. The actual decoder checks the whole document.
+function headerMatch(){
+  return /^([ \t\n]*T[ \t]*T[ \t]*T[ \t]*C[ \t]*G[ \t]*)([AT])/i.exec(genome.value);
+}
+function refreshGenome(){
+  const text=genome.value, compact=text.replace(/[ \t\r\n]+/g,'').toUpperCase();
+  const match=headerMatch(), active=match && match[2].toUpperCase();
+  const count=compact.length;
+  let alternate=false;
+  for(let i=0;i<compact.length;i+=3)if(compact.startsWith('CCTCCC',i)){alternate=true;break}
+  $('stats').textContent=!count?'No genome yet':/[^ACGT]/.test(compact)?'Check the alphabet':
+    count.toLocaleString()+' letters'+(manual?' · Edited':alternate?' · A + T':' · A only');
+  for(const bank of ['A','T']){
+    const b=$('bank'+bank);
+    b.setAttribute('aria-pressed',String(bank===active));
+    b.disabled=!match || (bank==='T' && !alternate);
+    b.title=!match?'Expected a selector at the start of the genome':
+      b.disabled?'Compile a second program to enable T':'Change letter six to '+bank;
+  }
+  for(const id of ['run','copy','download'])$(id).disabled=!count;
+  $('copylabel').textContent='Copy';
+  clearTimeout(copyTimer);
+  sourceState();
+  idle(count?'Run this genome to see its output.':'Compile or paste a genome to begin.');
+  $('listing').textContent='';
+  clearTimeout(pendingInspect);
+  if($('inspect').open)pendingInspect=setTimeout(inspect,130);
+}
+function compile(){
+  const report=invoke('compile',a.value,t.value.trim()?t.value:'');
+  $('buildError').textContent=report.error || '';
+  if(report.error){
+    $('srcstate').textContent='Compile failed. Genome unchanged.';
+    return false;
+  }
+  genome.value=report.dna;
+  genome.scrollTop=0;
+  manual=false;
+  edited=false;
+  refreshGenome();
+  return true;
+}
+function run(){
+  const report=invoke('run',genome.value,stdin.value);
+  $('runerror').textContent=report.error || '';
+  $('result').textContent=report.error?'Run failed':'Finished';
+  const output=$('output');
+  output.textContent=report.output || (report.error?'':'Program finished without printing.');
+  output.toggleAttribute('data-idle',!report.output);
+  output.scrollTop=0;
+  if($('inspect').open && report.listing){
+    clearTimeout(pendingInspect);
+    $('listing').textContent=report.listing;
+  }
+}
+function loadExample(){
+  const sample=examples[$('example').selectedIndex];
+  a.value=sample.a;t.value=sample.t || '';stdin.value=sample.input || '';
+  a.scrollTop=t.scrollTop=stdin.scrollTop=0;
+  a.style.height=sample.t?'':Math.min(310,Math.max(166,12+sample.a.split('\n').length*25))+'px';
+  t.style.height=sample.t?'':'64px';
+  $('tip').textContent=sample.tip;
+  genome.value='';
+  refreshGenome();
+  if(compile())run();
+}
+function editSource(){
+  edited=true;
+  $('buildError').textContent='';
+  sourceState();
+}
+a.oninput=t.oninput=editSource;
+$('clear').onclick=()=>{
+  a.value=t.value='';
+  editSource();
+  a.focus({preventScroll:true});
+};
+$('compile').onclick=compile;
+$('run').onclick=run;
+$('example').onchange=$('reset').onclick=loadExample;
+genome.oninput=()=>{
+  manual=true;
+  refreshGenome();
+};
+stdin.oninput=()=>idle('Input changed. Run again to see the result.');
+for(const bank of ['A','T']){
+  $('bank'+bank).onclick=()=>{
+    const match=headerMatch();
+    if(!match || match[2].toUpperCase()===bank)return;
+    const pos=match[1].length;
+    genome.setRangeText(bank,pos,pos+1,'select');
+    genome.scrollTop=0;
+    if(matchMedia("(pointer: fine)").matches)genome.focus({preventScroll:true});
+    refreshGenome();
+    idle('Bank '+bank+' selected. Run the genome again.');
+  };
+}
+$('download').onclick=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([genome.value],{type:'text/plain;charset=utf-8'}));
+  link.download='triplicate.dna';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+};
+$('copy').onclick=async()=>{
+  const value=genome.value;
+  let message='Copied';
+  try{await navigator.clipboard.writeText(value)}
+  catch(e){
+    if(value!==genome.value)return;
+    genome.focus();genome.select();
+    try{if(!document.execCommand('copy'))message='Select & copy'}
+    catch(e){message='Select & copy'}
+  }
+  if(value!==genome.value)return;
+  $('copylabel').textContent=message;
+  clearTimeout(copyTimer);
+  copyTimer=setTimeout(()=>$('copylabel').textContent='Copy',1800);
+};
+$('bootstrap').onclick=async()=>{
+  const log=$('log'), button=$('bootstrap');
+  button.disabled=true;
+  log.textContent='Compiling the seed…\n';
+  const pause=()=>new Promise(done=>setTimeout(done,25));
+  const checked=(action,src,input='')=>{
+    const r=invoke(action,src,input);
+    if(r.error)throw Error(r.error);
+    return action==='compile'?r.dna:r.output;
+  };
+  try{
+    await pause();
+    const first=checked('compile',seed);
+    log.textContent='Go → seed          '+first.length.toLocaleString()+' bytes\n';
+    let current=first;
+    for(const label of ['Seed → child       ','Child → grandchild ']){
+      await pause();
+      current=checked('run',current,seed);
+      if(current!==first)throw Error('Compiler genomes differ.');
+      log.textContent+=label+'Byte-for-byte match\n';
+    }
+    await pause();
+    const guest=checked('run',current,quine);
+    if(guest!==checked('compile',quine))throw Error('Quine genomes differ.');
+    log.textContent+='Compile quine      Byte-for-byte match\n';
+    const printed=checked('run',guest);
+    if(printed!==quine)throw Error('Quine did not reproduce its source.');
+    log.textContent+='Run quine          All '+printed.length.toLocaleString()+' source bytes reproduced, including the last newline.';
+  }catch(e){log.textContent+='Stopped. '+e.message}
+  finally{button.disabled=false}
+};
+async function boot(){
+  const bytes=Uint8Array.from(atob('@@WASM@@'),c=>c.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const go=new Go();
+  const built=await WebAssembly.instantiate(await new Response(stream).arrayBuffer(),go.importObject);
+  go.run(built.instance);
+  if(typeof window.sprig!=='function')throw Error('The compiler did not start.');
+  for(const control of document.querySelectorAll('button,select,textarea'))control.disabled=false;
+  $('engine').className='ready';
+  $('engine').textContent='Running locally';
+  loadExample();
+}
+boot().catch(error=>{
+  $('engine').className='failed';
+  $('engine').textContent='Runtime unavailable';
+  $('srcstate').textContent='Could not load the compiler.';
+  $('buildError').textContent='Open this file in a recent browser with WebAssembly and gzip support. '+error.message;
+});
+</script>
+</body>
+</html>

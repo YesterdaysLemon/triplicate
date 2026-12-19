@@ -1,0 +1,29 @@
+fn main() {
+    let s = "fn main() {~    let s = @~    let q = \"\\\"\"~    let slash = \"\\\\\"~    let literal = q~    let i = 0~    while i < len(s) {~        let c = at(s, i)~        if c == q { literal = literal + slash }~        if c == slash { literal = literal + slash }~        literal = literal + c~        i = i + 1~    }~    let line = \"\"~    i = 0~    while i < len(s) {~        let symbol = at(s, i)~        if ord(symbol) == 64 { symbol = literal + q }~        if len(symbol) == 1 { if ord(symbol) == 126 { symbol = \"\" } }~        if symbol == \"\" {~            print(line)~            line = \"\"~        } else {~            line = line + symbol~        }~        i = i + 1~    }~    print(line)~}"
+    let q = "\""
+    let slash = "\\"
+    let literal = q
+    let i = 0
+    while i < len(s) {
+        let c = at(s, i)
+        if c == q { literal = literal + slash }
+        if c == slash { literal = literal + slash }
+        literal = literal + c
+        i = i + 1
+    }
+    let line = ""
+    i = 0
+    while i < len(s) {
+        let symbol = at(s, i)
+        if ord(symbol) == 64 { symbol = literal + q }
+        if len(symbol) == 1 { if ord(symbol) == 126 { symbol = "" } }
+        if symbol == "" {
+            print(line)
+            line = ""
+        } else {
+            line = line + symbol
+        }
+        i = i + 1
+    }
+    print(line)
+}
