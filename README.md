@@ -80,6 +80,14 @@ These are exact counts for two 393-letter texts under this grammar. The experime
 
 **Can two individually silent edits change an answer together?** Yes. Start with Sleeping. Flip the selector on line one. Separately, change the dormant value `GTG` to `GCG` by replacing its middle letter. Each edit alone preserves all 64 answers. Together they make `000001` return `3`. Run `go test -v -run TestTwoSilentEdits`.
 
+## Experiment 002 · Can a program print itself?
+
+A court can only return a digit. To give it something worth saying, we tried a separate output dialect with a stack and an instruction for quoting a value. [Mirror](QUINE.md) uses it to print all 52 bytes of its own source. The running machine gets no access to the original text. The test clears the source buffer before execution.
+
+```sh
+go run ./cmd/print examples/mirror.dna | cmp - examples/mirror.dna
+```
+
 ## Where to start reading
 
 - [triplicate.go](triplicate.go) reads, translates and links.
