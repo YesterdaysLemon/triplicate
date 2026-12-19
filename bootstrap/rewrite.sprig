@@ -1,0 +1,28 @@
+// Read compiler.sprig and rewrite one function in the language it teaches.
+// The seed can build the original compiler. It cannot read this rewrite.
+fn main() {
+    let source = read()
+    let line = ""
+    let replacing = 0
+    let edits = 0
+    let i = 0
+    while i < len(source) {
+        let c = at(source, i)
+        i = i + 1
+        if ord(c) == 10 {
+            if line == "fn word(c) {" {
+                replacing = 1
+                edits = edits + 1
+                print("fn word(c) { return digit(c) || letter(c) }")
+            }
+            if !replacing { print(line) }
+            if line == "}" { replacing = 0 }
+            line = ""
+        } else {
+            if ord(c) != 13 { line = line + c }
+        }
+    }
+    if edits != 1 || replacing || line != "" {
+        num("expected one word function and a final newline")
+    }
+}

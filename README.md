@@ -25,7 +25,15 @@ Use Go 1.23 or later. The tools use only the standard library. For an offline pl
 
 ### Does the compiler speak its own language?
 
-[The seed compiler](bootstrap/seed.sprig) is written in a subset of Sprig. It compiles itself, then its child does the same. Both produce the same 22,516 bytes as the Go implementation. Give the grandchild a [quine](examples/quine.sprig) and it compiles a program that prints every byte of its own source. Try **Run bootstrap** in the playground or run `sh bootstrap/verify.sh`. [Read the experiment and its limits](BOOTSTRAP.md).
+The [seed](bootstrap/seed.sprig) reads a small subset of Sprig. It builds a [larger compiler](bootstrap/compiler.sprig) that understands more than the seed does. A Sprig program then rewrites part of that compiler using an operator the seed cannot parse.
+
+**The rewritten compiler rebuilds itself, then rebuilds its ancestor.** The two results match the corresponding Go builds byte for byte. Try **Run bootstrap** in the playground or run `sh bootstrap/verify.sh`. To keep the standalone compiler, run `sh bootstrap/verify.sh sprig-out` with a new directory name. [Read the experiment and its limits](BOOTSTRAP.md#a-compiler-its-parent-cannot-read).
+
+### What happens when a compiler changes its mind?
+
+Teach two copies of the seed that `*` means addition. Both now compile `6 * 7` to the very same program, which prints 13. Let each compiler rebuild itself once. One child still gets 13. The other gets −1.
+
+Try **Run heredity** or run `go test -v -count=1 ./cell -run TestHeredity`. [Follow the changed instruction](HEREDITY.md) to see where the minus sign came from.
 
 | What to try | Reader | Guide |
 | --- | --- | --- |

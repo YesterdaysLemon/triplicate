@@ -6,6 +6,9 @@ import (
 )
 
 func TestSprigPrograms(t *testing.T) {
+	// Every working example in this suite also has to compile to identical
+	// instructions through the compiler written in Sprig.
+	compiler := rewrittenCompiler(t)
 	for _, tc := range []struct{ name, src, in, want string }{
 		{"recursion", `
 			fn even(n) { if n == 0 { return 1 } return odd(n-1) }
@@ -76,6 +79,7 @@ func TestSprigPrograms(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			matchCompiler(t, tc.src, executeGenome(t, compiler, tc.src))
 			var out strings.Builder
 			if err := Run(p, strings.NewReader(tc.in), &out); err != nil {
 				t.Fatal(err)

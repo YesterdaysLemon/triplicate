@@ -1,0 +1,584 @@
+// A larger Sprig compiler, written entirely in the original seed dialect.
+// It can compile programs the compiler that built it cannot read.
+
+fn main() {
+    vocabulary()
+    lex(read())
+    indexFunctions()
+    while token() != "" { function() accept(";") }
+    print("TTT CGA TTT")
+    let i = 0
+    while i <= get("lastFn") {
+        print(get("signature" + str(i)))
+        print(get("body" + str(i)))
+        i = i + 1
+    }
+    i = 0
+    while i < get("texts") {
+        print(get("text" + str(i)))
+        i = i + 1
+    }
+}
+
+fn fail(message) {
+    print("Token " + str(get("pos")) + " - " + message)
+    return num("syntax error")
+}
+
+fn char(s, i) {
+    if i >= len(s) { return "" }
+    return at(s, i)
+}
+fn digit(c) {
+    if c < "0" { return 0 }
+    return c <= "9"
+}
+fn letter(c) {
+    if c == "" { return 0 }
+    // Valid non-ASCII identifiers survive. We have no Unicode category table.
+    if ord(c) > 127 { return 1 }
+    if c == "_" { return 1 }
+    if c < "A" { return 0 }
+    if c <= "Z" { return 1 }
+    if c < "a" { return 0 }
+    return c <= "z"
+}
+fn word(c) {
+    if digit(c) { return 1 }
+    return letter(c)
+}
+fn inLine(s, i) {
+    if i >= len(s) { return 0 }
+    return ord(at(s, i)) != 10
+}
+fn skipBlock(s, i) {
+    while i < len(s) {
+        if at(s, i) == "*" {
+            if char(s, i + 1) == "/" { return i + 2 }
+        }
+        i = i + 1
+    }
+    return fail("unfinished comment")
+}
+fn pair(c, next) {
+    if next == "" { return 0 }
+    return get("prec" + c + next)
+}
+// A scope prefix and a long name can exceed the dictionary key limit.
+// "/" cannot occur in an identifier. Keep the original strings as values.
+fn intern(t) {
+    if len(t) <= 60 { return t }
+    if digit(at(t, 0)) { return t }
+    let i = 0
+    while i < get("longNames") {
+        if get("long" + str(i)) == t { return "_/" + str(i) }
+        i = i + 1
+    }
+    put("long" + str(i), t)
+    put("longNames", i + 1)
+    return "_/" + str(i)
+}
+fn lex(s) {
+    let i = 0
+    let count = 0
+    if len(s) {
+        if ord(at(s, 0)) == 65279 { i = 1 }
+    }
+    while i < len(s) {
+        let c = at(s, i)
+        i = i + 1
+        let t = c
+        let next = char(s, i)
+        if c <= " " { t = "" }
+        if c == "/" {
+            if next == "/" {
+                t = ""
+                while inLine(s, i) { i = i + 1 }
+            }
+            if next == "*" {
+                t = ""
+                i = skipBlock(s, i + 1)
+            }
+        }
+        if word(c) {
+            let part = ""
+            while word(char(s, i)) {
+                part = part + at(s, i)
+                i = i + 1
+                if len(part) >= 256 { t = t + part part = "" }
+            }
+            t = intern(t + part)
+        }
+        if c == "#" { fail("unexpected #") }
+        if ord(c) == 34 {
+            t = stringToken(s, i, count)
+            i = get("afterQuote")
+        }
+        if pair(c, next) {
+            t = c + next
+            i = i + 1
+        }
+        if t != "" {
+            put("token" + str(count), t)
+            count = count + 1
+        }
+    }
+    put("token" + str(count), "")
+    put("count", count)
+}
+
+// Literal and escaped spellings share a constant. Encode UTF-8 directly,
+// without needing a primitive that turns a code point into a character.
+fn continuation(n) { return number(128 + n % 64) }
+fn utf8(n) {
+    if n < 128 { return number(n) }
+    if n < 2048 { return number(192 + n / 64) + continuation(n) }
+    if n >= 55296 {
+        if n < 57344 { fail("surrogate in string") }
+    }
+    let last = continuation(n / 64) + continuation(n)
+    if n < 65536 { return number(224 + n / 4096) + last }
+    if n > 1114111 { fail("invalid code point") }
+    return number(240 + n / 262144) + continuation(n / 4096) + last
+}
+fn digits(s, i, width, base) {
+    let n = 0
+    while width {
+        let c = at(s, i)
+        let d = 16
+        if digit(c) { d = ord(c) - 48 }
+        if c >= "a" { if c <= "f" { d = ord(c) - 87 } }
+        if c >= "A" { if c <= "F" { d = ord(c) - 55 } }
+        if d >= base { fail("bad escape digit") }
+        n = n * base + d
+        width = width - 1
+        i = i + 1
+    }
+    put("nextByte", i)
+    return n
+}
+// Octal and hex escapes can each contribute one byte of a code point.
+// Check the range of the next byte to rule out overlongs and surrogates.
+fn byteEscape(n) {
+    if n > 255 { fail("invalid byte escape") }
+    if get("remaining") {
+        if n < get("lower") { fail("invalid continuation") }
+        if n > get("upper") { fail("invalid continuation") }
+        put("remaining", get("remaining") - 1)
+        put("lower", 128)
+        put("upper", 191)
+        return number(n)
+    }
+    if n < 128 { return number(n) }
+    if n < 194 { fail("invalid leading byte") }
+    if n > 244 { fail("invalid leading byte") }
+    put("remaining", 1 + (n >= 224) + (n >= 240))
+    put("lower", 128)
+    put("upper", 191)
+    if n == 224 { put("lower", 160) }
+    if n == 237 { put("upper", 159) }
+    if n == 240 { put("lower", 144) }
+    if n == 244 { put("upper", 143) }
+    return number(n)
+}
+fn boundary() {
+    if get("remaining") { fail("incomplete UTF-8") }
+}
+fn escape(s, i) {
+    let c = at(s, i)
+    put("nextByte", i + 1)
+    if c == "x" { return byteEscape(digits(s, i + 1, 2, 16)) }
+    if digit(c) { return byteEscape(digits(s, i, 3, 8)) }
+    boundary()
+    if c == "u" { return utf8(digits(s, i + 1, 4, 16)) }
+    if c == "U" { return utf8(digits(s, i + 1, 8, 16)) }
+    if c == "a" { return number(7) }
+    if c == "b" { return number(8) }
+    if c == "f" { return number(12) }
+    if c == "n" { return number(10) }
+    if c == "r" { return number(13) }
+    if c == "t" { return number(9) }
+    if c == "v" { return number(11) }
+    if ord(c) == 34 { return number(34) }
+    if ord(c) == 92 { return number(92) }
+    return fail("invalid escape")
+}
+fn stringToken(s, i, count) {
+    let t = ""
+    let part = ""
+    while i < len(s) {
+        let n = ord(at(s, i))
+        i = i + 1
+        if n == 34 {
+            boundary()
+            put("afterQuote", i)
+            put("string" + str(count), constant(t + part))
+            return "#"
+        }
+        if n == 10 { fail("newline in string") }
+        if n == 92 {
+            part = part + escape(s, i)
+            i = get("nextByte")
+        } else {
+            boundary()
+            part = part + utf8(n)
+        }
+        if len(part) >= 768 {
+            t = t + part
+            part = ""
+        }
+    }
+    return fail("unfinished string")
+}
+fn token() { return get("token" + str(get("pos"))) }
+fn take() {
+    let t = token()
+    put("pos", get("pos") + 1)
+    return t
+}
+fn accept(s) {
+    if token() != s { return 0 }
+    take()
+    return 1
+}
+fn need(s) {
+    if accept(s) == 0 { fail("expected " + s) }
+}
+fn name() {
+    let t = take()
+    if letter(char(t, 0)) == 0 { fail("expected name") }
+    if get("keyword" + t) { fail("keyword as name") }
+    return t
+}
+
+// Reserve function zero for main. Index every name before compiling any body.
+fn indexFunctions() {
+    let i = 0
+    while get("token" + str(i)) != "" {
+        if get("token" + str(i)) == "fn" {
+            if i + 3 >= get("count") { fail("unfinished function") }
+            let f = get("token" + str(i + 1))
+            if get("id" + f) { fail("duplicate function " + f) }
+            if get("builtin" + f) { fail("reserved name " + f) }
+            let id = 0
+            if f != "main" { id = put("lastFn", get("lastFn") + 1) }
+            put("id" + f, id + 1)
+            let j = i + 3
+            let arity = 0
+            while get("token" + str(j)) != ")" {
+                let t = get("token" + str(j))
+                if t == "" { fail("missing closing parenthesis") }
+                if t != "," { arity = arity + 1 }
+                j = j + 1
+            }
+            put("args" + f, arity)
+        }
+        i = i + 1
+    }
+    if get("idmain") == 0 { fail("missing main") }
+    if get("argsmain") { fail("main takes no arguments") }
+}
+
+fn operator(symbol, rank, code) {
+    put("prec" + symbol, rank)
+    put("op" + symbol, code)
+}
+fn builtin(f, argc, code) {
+    put("builtin" + f, code)
+    put("args" + f, argc)
+}
+fn vocabulary() {
+    put("keywordfn", 1)
+    put("keywordlet", 1)
+    put("keywordif", 1)
+    put("keywordelse", 1)
+    put("keywordwhile", 1)
+    put("keywordreturn", 1)
+    put("keywordprint", 1)
+    operator("||", 1, 0)
+    operator("&&", 2, 0)
+    operator("==", 3, 10)
+    operator("!=", 3, 11)
+    operator("<", 4, 12)
+    operator("<=", 4, 13)
+    operator(">", 4, 14)
+    operator(">=", 4, 15)
+    operator("+", 5, 4)
+    operator("-", 5, 5)
+    operator("*", 6, 6)
+    operator("/", 6, 7)
+    operator("%", 6, 8)
+    builtin("input", 0, 23)
+    builtin("len", 1, 24)
+    builtin("at", 2, 25)
+    builtin("str", 1, 26)
+    builtin("num", 1, 27)
+    builtin("get", 1, 28)
+    builtin("put", 2, 29)
+    builtin("read", 0, 30)
+    builtin("ord", 1, 31)
+}
+
+// Nested blocks inherit bindings but never reuse a slot. Siblings at the
+// same depth get different IDs, so a name cannot leak out of an old branch.
+fn pushScope() {
+    let id = put("serial", get("serial") + 1)
+    put("parent" + str(id), get("scope"))
+    put("scope", id)
+}
+fn popScope() { put("scope", get("parent" + str(get("scope")))) }
+fn key(scope, n) { return "slot" + str(scope) + "/" + n }
+fn declare(n) {
+    let k = key(get("scope"), n)
+    if get(k) { fail("duplicate local " + n) }
+    let slot = get("slots")
+    put(k, slot + 1)
+    put("slots", slot + 1)
+    return slot
+}
+fn local(n) {
+    let scope = get("scope")
+    while scope {
+        let slot = get(key(scope, n))
+        if slot { return slot - 1 }
+        scope = get("parent" + str(scope))
+    }
+    return fail("unknown local " + n)
+}
+fn emit(op, arg) {
+    let pc = get("pc")
+    put("inst" + str(pc), op)
+    put("arg" + str(pc), arg)
+    put("pc", pc + 1)
+    return pc
+}
+fn patch(pc) { put("arg" + str(pc), get("pc")) }
+
+fn function() {
+    need("fn")
+    let f = name()
+    let id = get("id" + f) - 1
+    pushScope()
+    put("slots", 0)
+    put("pc", 0)
+    need("(")
+    if token() != ")" {
+        declare(name())
+        while accept(",") { declare(name()) }
+    }
+    need(")")
+    let arity = get("slots")
+    block()
+    popScope()
+    emit(0, 0)
+    emit(20, 0 - 1)
+    let sig = start("CAA", id) + number(arity) + number(get("slots"))
+    put("signature" + str(id), sig + " CGC TTT")
+    let code = start("CAC", id)
+    let part = ""
+    let i = 0
+    while i < get("pc") {
+        let op = get("inst" + str(i))
+        part = part + opcode(op)
+        let arg = get("arg" + str(i))
+        if op == 0 {
+            part = part + signed(arg)
+        } else {
+            if arg >= 0 { part = part + number(arg) }
+        }
+        if len(part) >= 512 {
+            code = code + part
+            part = ""
+        }
+        i = i + 1
+    }
+    put("body" + str(id), code + part + " CGC TTT")
+}
+fn block() {
+    need("{")
+    while accept("}") == 0 {
+        if accept(";") == 0 { statement() }
+    }
+}
+fn nested() {
+    pushScope()
+    block()
+    popScope()
+}
+fn conditional() {
+    expr(1)
+    let no = emit(18, 0)
+    nested()
+    if accept("else") {
+        let after = emit(17, 0)
+        patch(no)
+        if accept("if") { conditional() } else { nested() }
+        patch(after)
+    } else {
+        patch(no)
+    }
+}
+fn statement() {
+    if accept("let") {
+        let n = name()
+        need("=")
+        expr(1)
+        emit(3, declare(n))
+        return 0
+    }
+    if accept("return") {
+        expr(1)
+        emit(20, 0 - 1)
+        return 0
+    }
+    if accept("while") {
+        let back = get("pc")
+        expr(1)
+        let done = emit(18, 0)
+        nested()
+        emit(17, back)
+        patch(done)
+        return 0
+    }
+    if accept("if") {
+        conditional()
+        return 0
+    }
+    if accept("print") {
+        need("(")
+        expr(1)
+        need(")")
+        emit(21, 0 - 1)
+        return 0
+    }
+    let target = name()
+    if accept("=") {
+        expr(1)
+        emit(3, local(target))
+    } else {
+        call(target)
+        emit(22, 0 - 1)
+    }
+}
+fn call(f) {
+    need("(")
+    let argc = 0
+    if token() != ")" {
+        expr(1)
+        argc = 1
+        while accept(",") {
+            expr(1)
+            argc = argc + 1
+        }
+    }
+    need(")")
+    if get("args" + f) != argc { fail("wrong argument count for " + f) }
+    if get("builtin" + f) {
+        emit(get("builtin" + f), 0 - 1)
+    } else {
+        if get("id" + f) == 0 { fail("unknown function " + f) }
+        emit(19, get("id" + f) - 1)
+    }
+}
+fn expr(min) {
+    primary()
+    while get("prec" + token()) >= min {
+        let op = take()
+        let rank = get("prec" + op)
+        if rank <= 2 {
+            // Only evaluate the right operand on the path where it matters.
+            let no = emit(18, 0)
+            if op == "||" { emit(0, 1) } else { boolean(rank + 1) }
+            let done = emit(17, 0)
+            patch(no)
+            if op == "&&" { emit(0, 0) } else { boolean(rank + 1) }
+            patch(done)
+        } else {
+            expr(rank + 1)
+            emit(get("op" + op), 0 - 1)
+        }
+    }
+}
+fn boolean(min) {
+    expr(min)
+    emit(16, 0 - 1)
+    emit(16, 0 - 1)
+}
+fn primary() {
+    if accept("(") {
+        expr(1)
+        need(")")
+        return 0
+    }
+    if accept("!") {
+        expr(7)
+        emit(16, 0 - 1)
+        return 0
+    }
+    if accept("-") {
+        if digit(char(token(), 0)) {
+            emit(0, num("-" + take()))
+        } else {
+            expr(7)
+            emit(9, 0 - 1)
+        }
+        return 0
+    }
+    let c = char(token(), 0)
+    if digit(c) {
+        emit(0, num(take()))
+        return 0
+    }
+    if c == "#" {
+        emit(1, get("string" + str(get("pos"))))
+        take()
+        return 0
+    }
+    let f = name()
+    if token() == "(" { call(f) } else { emit(2, local(f)) }
+}
+
+// The complete writer. All indexing is ordinary arithmetic and text.
+fn tail(n) {
+    let alphabet = "ACGT"
+    return at(alphabet, n / 4) + at(alphabet, n % 4)
+}
+fn opcode(n) {
+    if n < 16 { return " A" + tail(n) }
+    return " G" + tail(n - 16)
+}
+fn number(n) {
+    let s = ""
+    while n >= 8 {
+        s = s + " T" + tail(8 + n % 8)
+        n = n / 8
+    }
+    return s + " T" + tail(n)
+}
+// Peel off one octal digit before doubling. Even the encoding of
+// -9223372036854775808 fits this way with only signed arithmetic.
+fn signed(n) {
+    let bit = 0
+    if n < 0 {
+        bit = 1
+        n = 0 - (n + 1)
+    }
+    let low = (n % 4) * 2 + bit
+    if n < 4 { return number(low) }
+    return " T" + tail(8 + low) + number(n / 4)
+}
+fn start(role, i) {
+    return "TTT CCA CCC " + role + number(i)
+}
+fn constant(t) {
+    let j = 0
+    while j < get("texts") {
+        if get("literal" + str(j)) == t { return j }
+        j = j + 1
+    }
+    let id = get("texts")
+    put("texts", id + 1)
+    put("literal" + str(id), t)
+    put("text" + str(id), start("CAG", id) + t + " CGC TTT")
+    return id
+}

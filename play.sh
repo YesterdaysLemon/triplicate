@@ -16,6 +16,8 @@ if not runtime.exists():
 out=Path('cmd/play/page.html').read_text()
 content={
     'SEED':json.dumps(Path('bootstrap/seed.sprig').read_text()).replace('</','<\\/'),
+    'COMPILER':json.dumps(Path('bootstrap/compiler.sprig').read_text()).replace('</','<\\/'),
+    'REWRITER':json.dumps(Path('bootstrap/rewrite.sprig').read_text()).replace('</','<\\/'),
     'QUINE':json.dumps(Path('examples/quine.sprig').read_text()).replace('</','<\\/'),
     'NOTICE':(go/'LICENSE').read_text(),
     'RUNTIME':runtime.read_text(),

@@ -43,3 +43,56 @@ The seed is a working compiler for a **subset** of Sprig. Its scanner, name tabl
 The reference front end additionally handles Unicode, block scopes, shadowing, more escapes and operators, and stronger diagnostics. Use it to check unfamiliar input. The seed assumes well-formed programs within its subset, has less precise errors, and shares the machine’s resource limits. Its repeated string concatenations and linear search through constants favor small programs.
 
 The virtual machine, validator, native packaging and browser host remain in Go. A matching fixed point is evidence of reproducibility on these inputs. It cannot establish compiler correctness for all programs or eliminate trust in the first compiler and evaluator.
+
+## A compiler its parent cannot read
+
+The seed doesn't know logical OR. How can it teach another compiler to read `||`?
+
+The trick is to separate the name of the operator from its use. The [larger compiler](bootstrap/compiler.sprig) contains the string `"||"`. To the seed, that's just two characters. The program the seed builds knows how to turn those characters into a conditional jump. It also understands unary operators, short-circuit AND, shadowing, block comments, optional semicolons, `else if`, Unicode text and the full range of signed 64-bit literals.
+
+That lets us change how the compiler recognizes a character in an identifier. We started with this function.
+
+```text
+fn word(c) {
+    if digit(c) { return 1 }
+    return letter(c)
+}
+```
+
+A [source rewrite written in Sprig](bootstrap/rewrite.sprig) replaces that function with one line.
+
+```text
+fn word(c) { return digit(c) || letter(c) }
+```
+
+Now the operator has moved out of the quotation marks. The original seed stops at the first vertical bar. The larger compiler compiles the new source, and the resulting compiler rebuilds both itself and the original seed.
+
+| Source | Built by | Encoded bytes | Cross-check |
+| --- | --- | ---: | --- |
+| Seed | Go | 22,516 | Rebuilt by both the seed and the last compiler |
+| Larger compiler | Seed | 36,872 | Identical to its self-build and the Go build |
+| Rewritten compiler | Larger compiler | 36,888 | Identical to its self-build and the Go build |
+
+The sizes include separators and newlines. The two versions of `word` have different instructions. Each is stable when given its **own** source. The rewrite targets the formatting of this one function. It makes no claim to refactor arbitrary code.
+
+### Keep a standalone copy
+
+The full experiment runs as part of `sh bootstrap/verify.sh`. Give it a fresh directory name to keep the final executable, its input and its output. Run the following commands from the repository root.
+
+```sh
+sh bootstrap/verify.sh sprig-out
+./sprig-out/sprigc < sprig-out/next.sprig > rebuilt.dna
+cmp rebuilt.dna sprig-out/next.dna
+printf '%s\n' 'fn main() { print(1 || 1/0) }' | ./sprig-out/sprigc > short.dna
+go run ./cmd/sprig run short.dna
+```
+
+The last command prints `1`. The division never runs. The standalone `sprigc` reads one complete program on standard input. It contains the rewritten Sprig instructions and a Go evaluator. It can emit genomes on a machine without a Go installation. Running or inspecting those genomes still requires a compatible machine such as the playground or `cmd/sprig`.
+
+### How far the comparison goes
+
+Run `go test -count=1 ./cell -run 'TestRewrite|TestSprigPrograms|TestExpressionAgreement'`. The tests compare the emitted bytes with the Go front end on the compilers, the rewrite, all four examples, the language examples and 500 generated programs containing 3,000 expressions. Some generated expressions have mismatched types or divide by zero. We compare their compilation only. The runnable examples have separate output checks.
+
+The Sprig front end targets well-formed, reasonably small programs. It lacks the Go scanner's Unicode letter table and accepts some extra identifier characters. Error messages and rejection behavior differ. It runs under the same instruction, dictionary and text budgets as any other Sprig program. For example, a long source with even one non-ASCII character makes repeated character indexing expensive. Use the reference front end for diagnostics and check the compiler's exit status before using its output.
+
+The Go implementation still provides validation, the machine, native packaging and browser integration. A fixed point can preserve a bug just as faithfully as a feature. [Change one letter to see why](HEREDITY.md).

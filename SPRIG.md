@@ -111,7 +111,7 @@ printf '6\n' | ./sprig run fact.dna
 printf '6\n' | ./fact
 ```
 
-Place flags before the input filename. Without `-o`, `compile` writes to standard output. To include a second program, use `./sprig compile -alt examples/moon.sprig -o pair.dna examples/hello.sprig`. Both programs must pass validation. The first runs by default. See [the file format](GENOME.md) for how the selector works and [the bootstrap guide](BOOTSTRAP.md) for a second compiler written in a subset of Sprig.
+Place flags before the input filename. Without `-o`, `compile` writes to standard output. To include a second program, use `./sprig compile -alt examples/moon.sprig -o pair.dna examples/hello.sprig`. Both programs must pass validation. The first runs by default. See [the file format](GENOME.md) for how the selector works and [the bootstrap guide](BOOTSTRAP.md) to build a standalone compiler written in Sprig. The original seed reads a smaller dialect. Its descendant can read the examples on this page.
 
 ## Diagnostics and limits
 

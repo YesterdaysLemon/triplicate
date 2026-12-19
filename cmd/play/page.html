@@ -101,10 +101,33 @@ summary::-webkit-details-marker{display:none}
 summary:before{content:'+';width:14px;font:20px/1 var(--mono);color:var(--green)}
 details[open] summary:before{content:'−'}
 summary:hover{color:var(--green)}
-#proof{border-top:1px solid var(--rule);padding:20px var(--pad);background:#f4f7ed}
-#proof .tools{flex-wrap:wrap;justify-content:space-between;gap:10px}
-#proof p{font-size:15px;line-height:1.5;color:var(--muted);max-width:75ch;margin:8px 0}
+.trial{border-top:1px solid var(--rule);padding:20px var(--pad);background:#f4f7ed}
+.trial .tools{flex-wrap:wrap;justify-content:space-between;gap:10px}
+.trial h2{white-space:normal}
+.trial p{font-size:15px;line-height:1.5;color:var(--muted);max-width:75ch;margin:8px 0}
 #log:not(:empty){margin-top:16px;padding:14px;border-left:3px solid var(--green);background:var(--page);color:var(--deep)}
+#log{font:14px/1.45 var(--mono);overflow-wrap:anywhere}
+#log>div{display:grid;grid-template-columns:165px 1fr;column-gap:12px;padding:5px 0}
+#log>div+div{border-top:1px solid #e4e8dc}
+#log b{font:600 14px/1.45 Arial,Helvetica,sans-serif;color:var(--green)}
+@media(max-width:580px){#log>div{grid-template-columns:1fr;gap:3px}#log{font-size:13px}}
+#heredity{background:var(--page)}
+#heredity code{font:600 .94em var(--mono);color:var(--ink);white-space:nowrap}
+#heritage{display:grid;grid-template-columns:minmax(355px,44%) 1fr;gap:var(--pad);margin-top:16px;align-items:center}
+#heritage[hidden]{display:none}
+#heritage table{border-collapse:collapse;width:100%;font-size:14px}
+#heritage th,#heritage td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:center}
+#heritage th:first-child{text-align:left;padding-left:0}
+#heritage thead{font-size:13px;color:var(--muted)}
+#heritage td{font:600 16px var(--mono);min-width:48px}
+#heritage td[data-shift]{background:var(--lemon)}
+#heritage td[data-fail]{background:#f8e3c6;color:#79380c;font-size:13px}
+#heritage p{margin:0;overflow-wrap:anywhere}
+#trace{border:0;margin-top:8px}
+#trace summary{padding:10px 0}
+#trace pre{padding:12px;background:#f4f7ed;font-size:13px;max-height:none}
+@media(max-width:850px){#heritage{grid-template-columns:100%}}
+@media(max-width:380px){#heritage th,#heritage td{padding:8px 3px;font-size:13px}}
 #listing{padding:14px var(--pad) 18px;background:#f4f7ed;white-space:pre}
 footer{padding:20px 0 30px;font-size:13px;color:var(--muted)}
 #engine{display:inline-flex;align-items:center;gap:7px;flex-shrink:0}
@@ -260,14 +283,32 @@ footer{padding:20px 0 30px;font-size:13px;color:var(--muted)}
       <summary>Inspect translated instructions</summary>
       <pre id="listing" tabindex="0"></pre>
     </details>
-    <section id="proof">
+    <section id="proof" class="trial">
       <div class="tools">
         <h2>Can it compile itself?</h2>
         <button class="primary" disabled id="bootstrap">Run bootstrap</button>
       </div>
-      <p>A second compiler, written in a subset of Sprig, gets its own source as input. Its child gets the same assignment. Then the grandchild compiles a program that prints itself.</p>
-      <p>This test uses the bundled examples. Choose Seed compiler above to edit one yourself.</p>
-      <pre id="log" role="status"></pre>
+      <p>The seed compiles itself twice and then builds a larger compiler. A Sprig program rewrites one function using <code>||</code>, an operator the seed cannot read. Can the new compiler still build itself?</p>
+      <p>This test uses bundled programs. Choose Larger compiler or Rewrite above to edit a copy.</p>
+      <div id="log" role="status"></div>
+    </section>
+    <section id="heredity" class="trial">
+      <div class="tools">
+        <h2>What does a compiler pass on?</h2>
+        <button class="primary" disabled id="inherit">Run heredity</button>
+      </div>
+      <p>Teach the seed to read <code>*</code> as addition. In a second copy, also rewrite its own <code>arg * 2</code> as <code>arg + arg</code>. Let each compiler rebuild itself twice. What will <code>6 * 7</code> print?</p>
+      <div id="heritage" hidden>
+        <table aria-label="Result of printing 6 * 7 across compiler generations">
+          <thead><tr><th scope="col">Compiler</th><th scope="col">First</th><th scope="col">Child</th><th scope="col">Grandchild</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="finding" role="status"></p>
+      </div>
+      <details id="trace" hidden>
+        <summary>Inspect the edited family</summary>
+        <pre tabindex="0"></pre>
+      </details>
     </section>
   </div>
 </main>
@@ -308,6 +349,7 @@ function drawTape(){
 }
 drawTape();
 const seed=@@SEED@@, quine=@@QUINE@@;
+const compilerSource=@@COMPILER@@, rewriteSource=@@REWRITER@@;
 const examples=[
   {
     name:'Two greetings',
@@ -335,6 +377,8 @@ const examples=[
     tip:'Enter the number of terms to print. Each term is the sum of the two before it.'
   },
   {name:'Quine', a:quine, tip:'Compare the output with the source. The running program has no source reader.'},
+  {name:'Larger compiler', a:compilerSource, input:'fn main() { print(1 || 1/0) }', tip:'Paste the output into the genome editor and run it. Short-circuiting skips the division by zero.'},
+  {name:'Rewrite', a:rewriteSource, input:compilerSource, tip:'Find the new word function in the output. It uses an operator the original seed cannot read.'},
   {name:'Seed compiler', a:seed, input:'fn main() { print("Hello, world!") }', tip:'The output is a new genome. Paste it into the genome editor and run it.'}
 ];
 for(const [i,sample] of examples.entries()) $('example').add(new Option(sample.name,i));
@@ -485,35 +529,129 @@ $('copy').onclick=async()=>{
   clearTimeout(copyTimer);
   copyTimer=setTimeout(()=>$('copylabel').textContent='Copy',1800);
 };
+const pause=()=>new Promise(done=>setTimeout(done,25));
+function checked(action,src,input=''){
+  const r=invoke(action,src,input);
+  if(r.error)throw Error(r.error);
+  return action==='compile'?r.dna:r.output;
+}
 $('bootstrap').onclick=async()=>{
   const log=$('log'), button=$('bootstrap');
   button.disabled=true;
+  function entry(stage,details){
+    const row=document.createElement('div');
+    const title=document.createElement('b'), value=document.createElement('span');
+    title.textContent=stage;
+    value.textContent=details;
+    row.append(title,value);
+    log.append(row);
+  }
   log.textContent='Compiling the seed…\n';
-  const pause=()=>new Promise(done=>setTimeout(done,25));
-  const checked=(action,src,input='')=>{
-    const r=invoke(action,src,input);
-    if(r.error)throw Error(r.error);
-    return action==='compile'?r.dna:r.output;
-  };
   try{
     await pause();
     const first=checked('compile',seed);
-    log.textContent='Go → seed          '+first.length.toLocaleString()+' bytes\n';
+    log.replaceChildren();
+    entry('Go → seed',first.length.toLocaleString()+' bytes');
     let current=first;
-    for(const label of ['Seed → child       ','Child → grandchild ']){
+    for(const label of ['Seed → child','Child → grandchild']){
       await pause();
       current=checked('run',current,seed);
       if(current!==first)throw Error('Compiler genomes differ.');
-      log.textContent+=label+'Byte-for-byte match\n';
+      entry(label,'Byte-for-byte match');
     }
     await pause();
-    const guest=checked('run',current,quine);
+    const grown=checked('run',current,compilerSource);
+    if(grown!==checked('compile',compilerSource) || checked('run',grown,compilerSource)!==grown)
+      throw Error('Larger compiler failed to reproduce itself.');
+    entry('Larger compiler',grown.length.toLocaleString()+' bytes match Go and self-build');
+    await pause();
+    const rewrite=checked('run',grown,rewriteSource);
+    const next=checked('run',rewrite,compilerSource);
+    const word=next.split('\n').find(line=>line.startsWith('fn word('));
+    if(!word || !word.includes('||'))throw Error('Missing rewrite.');
+    entry('New source',word);
+    const rejected=invoke('run',current,next);
+    if(!rejected.error || !rejected.output.includes('expected name'))
+      throw Error('Expected the seed to reject the rewrite.');
+    entry('Original seed','Rejected the new syntax');
+    await pause();
+    const revised=checked('run',grown,next);
+    if(revised===grown || revised!==checked('compile',next) || revised!==checked('run',revised,next))
+      throw Error('Rewritten compiler failed to reproduce itself.');
+    entry('Rewritten compiler',revised.length.toLocaleString()+' bytes match Go and self-build');
+    await pause();
+    if(checked('run',revised,seed)!==first)throw Error('Could not rebuild the seed.');
+    entry('Rebuild ancestor','Byte-for-byte match');
+    const guest=checked('run',revised,quine);
     if(guest!==checked('compile',quine))throw Error('Quine genomes differ.');
-    log.textContent+='Compile quine      Byte-for-byte match\n';
+    entry('Compile quine','Byte-for-byte match');
     const printed=checked('run',guest);
     if(printed!==quine)throw Error('Quine did not reproduce its source.');
-    log.textContent+='Run quine          All '+printed.length.toLocaleString()+' source bytes reproduced, including the last newline.';
-  }catch(e){log.textContent+='Stopped. '+e.message}
+    entry('Run quine','All '+printed.length.toLocaleString()+' source bytes reproduced, including the last newline.');
+  }catch(e){entry('Stopped',e.message)}
+  finally{button.disabled=false}
+};
+$('inherit').onclick=async()=>{
+  const button=$('inherit'), finding=$('finding'), rows=$('heritage').querySelector('tbody');
+  const probe='fn main() { print(6 * 7) }';
+  const editedSeed=seed.replace('operator("*", 6, 6)','operator("*", 6, 4)');
+  const repaired=editedSeed.replace('arg * 2','arg + arg');
+  button.disabled=true;
+  rows.replaceChildren();
+  const trace=[];
+  $('trace').hidden=true;
+  $('heritage').hidden=false;
+  finding.textContent='Building three families from the same seed…';
+  try{
+    await pause();
+    const original=checked('compile',seed);
+    const editedDNA=checked('run',original,editedSeed);
+    const before=original.replace(/\s/g,''), after=editedDNA.replace(/\s/g,'');
+    const changes=[];
+    for(let i=0;i<before.length;i++)if(before[i]!==after[i])changes.push(i);
+    if(before.length!==after.length || changes.length!==1)throw Error('Expected one changed letter.');
+    const i=changes[0];
+    const change='Letter '+(i+1).toLocaleString()+' changed from '+before[i]+' to '+after[i]+'. ';
+    for(const [label,src,first] of [
+      ['Seed',seed,original],['Edited',editedSeed,editedDNA],['Repaired',repaired,checked('run',original,repaired)]
+    ]){
+      const row=rows.insertRow(), name=document.createElement('th');
+      name.scope='row';
+      name.textContent=label;
+      row.append(name);
+      for(let j=0;j<3;j++)row.insertCell().textContent='…';
+      let compiler=first;
+      for(let j=0;j<3;j++){
+        await pause();
+        if(j)compiler=checked('run',compiler,src);
+        const cell=row.cells[j+1];
+        if(compiler!==first){
+          if(src!==editedSeed)throw Error(label+' compiler changed during its rebuild.');
+          cell.dataset.shift='';
+        }
+        const program=invoke('run',compiler,probe);
+        if(src===editedSeed)trace.push(['First build','Child','Grandchild'][j]);
+        if(program.error){
+          if(src!==editedSeed || j!==2 || !program.output.includes('the seed reads ASCII'))throw Error(program.error);
+          cell.dataset.fail='';
+          cell.textContent='Rejected';
+          trace.push(program.output.trim(),program.error);
+          continue;
+        }
+        const result=invoke('run',program.output);
+        if(result.error)throw Error(result.error);
+        cell.textContent=result.output.trim();
+        if(src===editedSeed)trace.push(result.listing.trimEnd(),'Output '+result.output);
+      }
+    }
+    // Explain the measured trace only when the example still reproduces it.
+    if(rows.rows[1].cells[2].textContent!=='-1' || !rows.querySelector('[data-fail]')){
+      throw Error('The edited compiler behaved differently. Inspect the results above.');
+    }
+    finding.textContent=change+'When the edited compiler rebuilds itself, its own * changes meaning. The child adds 2 instead of doubling each literal, so the machine reads 6 and 7 as 4 and −5. The grandchild rejects the program. With the repair, both rebuilds match the first repaired compiler byte for byte.';
+    $('trace').querySelector('pre').textContent=[probe,'',...trace].join('\n');
+    $('trace').hidden=false;
+  }catch(e){finding.textContent='Stopped. '+e.message}
   finally{button.disabled=false}
 };
 async function boot(){
