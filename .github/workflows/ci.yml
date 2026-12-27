@@ -1,0 +1,46 @@
+name: Triplicate CI
+
+on:
+  push:
+    branches: [master, "ci/**"]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: triplicate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compiler:
+    name: Test and bootstrap Sprig
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Verify tools, genome and bootstrap
+        env:
+          GOWORK: "off"
+          GOPROXY: "off"
+          GOTOOLCHAIN: local
+        shell: bash
+        run: |
+          set -euo pipefail
+          go vet ./...
+          go test -count=1 ./...
+          go build -o "$RUNNER_TEMP/sprig" ./cmd/sprig
+          "$RUNNER_TEMP/sprig" compile -o "$RUNNER_TEMP/hello.dna" examples/hello.sprig
+          cmp examples/hello.dna "$RUNNER_TEMP/hello.dna"
+          "$RUNNER_TEMP/sprig" check "$RUNNER_TEMP/hello.dna"
+          "$RUNNER_TEMP/sprig" run "$RUNNER_TEMP/hello.dna" > "$RUNNER_TEMP/result"
+          printf 'Hello, world!\n' | cmp - "$RUNNER_TEMP/result"
+          sh bootstrap/verify.sh
